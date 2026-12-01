@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1f5f3f">
+<title>건의사항 말하기</title>
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwUjaB9-h4E_R2PTLTcAamZGi4_tF1vPV-X-t0IP1Sz4oxOeqdZx67XEDUXeKkNZYKh/exec";
+  const SITE_NAME  = "강릉~제진 2공구";
+  const MAX_SECONDS = 180;
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; background: #f4f1ea; color: #1a1a1a; display: flex; flex-direction: column; align-items: center; text-align: center; user-select: none; }
+  header { width: 100%; background: #1f5f3f; color: #fff; padding: 18px 12px; font-size: 22px; font-weight: 700; }
+  main { flex: 1; width: 100%; max-width: 480px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 28px; }
+  .screen { display: none; flex-direction: column; align-items: center; gap: 26px; width: 100%; }
+  .screen.on { display: flex; }
+  h1 { font-size: 34px; line-height: 1.35; font-weight: 800; }
+  p.big { font-size: 26px; line-height: 1.5; font-weight: 600; color: #333; }
+  p.small { font-size: 20px; line-height: 1.5; color: #555; }
+  .round { width: 250px; height: 250px; border-radius: 50%; border: none; font-size: 38px; font-weight: 800; color: #fff; line-height: 1.3; box-shadow: 0 8px 0 rgba(0,0,0,.25); cursor: pointer; }
+  .round:active { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .go { background: #1f8a4c; }
+  .stop { background: #c62828; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(198,40,40,.55), 0 8px 0 rgba(0,0,0,.25);} 50% { box-shadow: 0 0 0 28px rgba(198,40,40,0), 0 8px 0 rgba(0,0,0,.25);} }
+  .wide { width: 100%; min-height: 86px; border: none; border-radius: 18px; font-size: 30px; font-weight: 800; color: #fff; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.22); }
+  .wide:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.22); }
+  .send { background: #1f8a4c; min-height: 110px; font-size: 36px; }
+  .redo { background: #6d6d6d; }
+  .listen { background: #2d5fa8; }
+  .timer { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; color: #c62828; }
+  .dot { display:inline-block; width:22px; height:22px; border-radius:50%; background:#c62828; margin-right:10px; animation: blink 1s infinite; vertical-align: middle; }
+  @keyframes blink { 50% { opacity: .15; } }
+  .check { font-size: 120px; line-height: 1; }
+  .spinner { width: 90px; height: 90px; border: 12px solid #cfd8d3; border-top-color: #1f8a4c; border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header id="site"></header>
+<main>
+  <section class="screen on" id="s-home">
+    <h1>불편한 점, 바라는 점을<br>말씀해 주세요</h1>
+    <button class="round go" id="btn-start">건의하기<br>🎤</button>
+    <p class="small">누르고 편하게 말씀하시면 됩니다.<br>이름은 남지 않습니다.</p>
+  </section>
+  <section class="screen" id="s-rec">
+    <p class="big"><span class="dot"></span>지금 듣고 있습니다</p>
+    <div class="timer" id="timer">0:00</div>
+    <button class="round stop" id="btn-stop">다 말했어요<br>■</button>
+    <p class="small">말씀이 끝나면 빨간 버튼을 누르세요</p>
+  </section>
+  <section class="screen" id="s-review">
+    <h1>이대로 보낼까요?</h1>
+    <button class="wide send" id="btn-send">✔ 보내기</button>
+    <button class="wide listen" id="btn-listen">▶ 들어보기</button>
+    <button class="wide redo" id="btn-redo">↺ 다시 말하기</button>
+  </section>
+  <section class="screen" id="s-sending">
+    <div class="spinner"></div>
+    <p class="big">보내는 중입니다…<br>잠시만 기다려 주세요</p>
+  </section>
+  <section class="screen" id="s-done">
+    <div class="check">✅</div>
+    <h1>잘 전달되었습니다<br>감사합니다</h1>
+    <button class="wide redo" id="btn-again">처음으로</button>
+  </section>
+  <section class="screen" id="s-error">
+    <h1 id="err-title">문제가 생겼습니다</h1>
+    <p class="big" id="err-msg"></p>
+    <button class="wide send" id="btn-retry">다시 보내기</button>
+    <button class="wide redo" id="btn-home">처음으로</button>
+  </section>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  $("site").textContent = SITE_NAME + " 근로자 건의함";
+  let recorder = null, stream = null, chunks = [], blob = null, mime = "";
+  let seconds = 0, tick = null, audioEl = null;
+  function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.remove("on")); $(id).classList.add("on"); if (audioEl) audioEl.pause(); }
+  function fmt(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+  function error(title, msg, canRetry) { $("err-title").textContent = title; $("err-msg").textContent = msg; $("btn-retry").style.display = canRetry ? "block" : "none"; show("s-error"); }
+  function pickMime() { const list = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]; if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return ""; return list.find(t => MediaRecorder.isTypeSupported(t)) || ""; }
+  async function start() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) { error("녹음을 할 수 없습니다", "이 화면을 '크롬' 또는 '삼성 인터넷'으로 열어 주세요.", false); return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { error("마이크 허용이 필요합니다", "화면에 '허용' 창이 뜨면 '허용'을 눌러 주세요. 다시 '처음으로'를 누르고 시작해 주세요.", false); return; }
+    mime = pickMime(); chunks = [];
+    recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      blob = new Blob(chunks, { type: recorder.mimeType || mime || "audio/webm" });
+      if (seconds < 2 || blob.size < 1000) { error("너무 짧게 녹음되었습니다", "버튼을 누르고 천천히 말씀해 주세요.", false); return; }
+      show("s-review");
+    };
+    recorder.start(1000); seconds = 0; $("timer").textContent = "0:00"; vibrate(120); show("s-rec");
+    tick = setInterval(() => { seconds++; $("timer").textContent = fmt(seconds); if (seconds >= MAX_SECONDS) stop(); }, 1000);
+  }
+  function stop() { clearInterval(tick); vibrate([80, 60, 80]); if (recorder && recorder.state !== "inactive") recorder.stop(); }
+  function listen() { if (!blob) return; if (audioEl) audioEl.pause(); audioEl = new Audio(URL.createObjectURL(blob)); audioEl.play(); }
+  function toBase64(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(b); }); }
+  async function send() {
+    if (!blob) return;
+    show("s-sending");
+    try {
+      const audio = await toBase64(blob);
+      const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify({ audio, mimeType: blob.type, duration: seconds }), redirect: "follow" });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "fail");
+      blob = null; vibrate(200); show("s-done");
+    } catch (e) { error("전송이 안 되었습니다", "인터넷 연결을 확인하고 '다시 보내기'를 눌러 주세요. 녹음은 그대로 있습니다.", true); }
+  }
+  $("btn-start").onclick = start; $("btn-stop").onclick = stop; $("btn-listen").onclick = listen;
+  $("btn-redo").onclick = () => { blob = null; start(); };
+  $("btn-send").onclick = send; $("btn-retry").onclick = send;
+  $("btn-again").onclick = () => show("s-home");
+  $("btn-home").onclick = () => { blob = null; show("s-home"); };
+})();
+</script>
+</body>
+</html>
